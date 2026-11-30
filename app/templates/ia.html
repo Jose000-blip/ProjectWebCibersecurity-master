@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Analizador IA · CyberComunidad{% endblock %}
+{% block content %}
+<section class="page-heading"><p class="eyebrow">ANÁLISIS ASISTIDO</p><h1>Analizador de incidentes</h1><p>Clasificación basada en palabras clave; verifica cualquier diagnóstico con el equipo de seguridad.</p></section>
+<section class="section ia-triage-layout">
+  <form action="/ia/analizar-incidente" method="post" class="panel stack-form terminal-window">
+    <div class="terminal-bar"><span class="terminal-lights"><i></i><i></i><i></i></span><span>threat-analyzer.sh</span><span>READ ONLY / TRIAGE</span></div>
+    <p class="terminal-prompt">analyst@cyber-soc:~$ ./threat-analyzer.sh --classify</p>
+    <label>Describe lo ocurrido<textarea name="experiencia_usuario" required minlength="10" maxlength="5000" rows="8">{{ texto }}</textarea></label>
+    <button class="button primary" type="submit"><span>▶</span> Ejecutar análisis</button>
+    <small>Sin envío a terceros · El texto se procesa localmente en la aplicación.</small>
+  </form>
+  <article class="panel terminal-window diagnosis">
+    <div class="terminal-bar"><span class="terminal-lights"><i></i><i></i><i></i></span><span>analysis-output.log</span><span>{% if resultado %}COMPLETE{% else %}AWAITING INPUT{% endif %}</span></div>
+    {% if resultado %}
+    <p class="terminal-prompt">[+] Clasificación completada</p><h2>Diagnóstico</h2>
+    <div class="diagnosis-tags">{% for etiqueta in resultado.etiquetas_detectadas %}<span class="badge">{{ etiqueta }}</span>{% endfor %}<span class="badge severity severity-{{ resultado.severidad|lower }}">SEVERIDAD {{ resultado.severidad|upper }}</span></div>
+    <h3>Mitigación / respuesta inicial</h3><p>{{ resultado.recomendacion_automatica }}</p>
+    <h3>MITRE ATT&amp;CK</h3><ul class="mono-list">{% for tecnica in resultado.tecnicas_mitre %}<li>{{ tecnica }}</li>{% endfor %}</ul>
+    <h3>NIST CSF 2.0</h3><p>{{ resultado.marco_nist }}</p><small>Referencias: {{ resultado.fuente_sugerida }}</small>
+    <h3>Indicadores extraídos del relato</h3>
+    <div class="table-wrap"><table class="indicator-table"><thead><tr><th>Indicador</th><th>Valor observado</th></tr></thead><tbody>{% for indicador in resultado.indicadores_clave %}<tr><td>{{ indicador.tipo }}</td><td>{{ indicador.valor }}</td></tr>{% endfor %}</tbody></table></div>
+    <div class="confidence-card">
+      <div class="confidence-heading"><strong>Origen de la orientación (no es probabilidad del diagnóstico)</strong><span>ESTÁNDARES {{ resultado.aporte_estandares_pct }}% · COMUNIDAD {{ resultado.aporte_comunidad_pct }}%</span></div>
+      <div class="progress confidence-progress" role="progressbar" aria-label="Distribución de fuentes de orientación" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ resultado.aporte_estandares_pct }}"><div class="progress-bar standards-bar" style="width:{{ resultado.aporte_estandares_pct }}%">{{ resultado.aporte_estandares_pct }}% Estándares</div><div class="progress-bar community-bar" style="width:{{ resultado.aporte_comunidad_pct }}%">{{ resultado.aporte_comunidad_pct }}% Comunidad</div></div>
+      <small>La clasificación usa reglas y recuperación de casos; esta barra indica las fuentes consultadas, no mide confianza clínica ni certeza.</small>
+    </div>
+    <a class="button secondary escalate-link" href="/comunidad">Escalar a la comunidad ↗</a>
+    <section class="community-knowledge">
+      <h3>Conocimiento acumulado de la comunidad</h3>
+      <p>{{ resultado.conocimiento_comunidad.reportes_relacionados }} casos activos comparten etiquetas con este análisis.</p>
+      {% if resultado.conocimiento_comunidad.casos %}
+      <h4>Reportes relacionados</h4>
+      <ul class="mono-list">{% for caso in resultado.conocimiento_comunidad.casos %}<li><a href="/comunidad/casos/{{ caso.id }}">{{ caso.titulo }}</a> · {{ caso.etiquetas|join(", ") }} · severidad {{ caso.severidad }}</li>{% endfor %}</ul>
+      {% endif %}
+      {% if resultado.conocimiento_comunidad.soluciones_utiles %}
+      <h4>Soluciones valoradas por la comunidad</h4>
+      {% for solucion in resultado.conocimiento_comunidad.soluciones_utiles %}
+      <article class="knowledge-solution"><p>{{ solucion.consejo }}</p><small><a href="/comunidad/casos/{{ solucion.id_caso }}">{{ solucion.titulo_caso }}</a> · {{ solucion.votos_utiles }} votos útiles</small></article>
+      {% endfor %}
+      {% elif not resultado.conocimiento_comunidad.reportes_relacionados %}
+      <p>Aún no hay reportes relacionados. Los nuevos casos y las soluciones votadas ampliarán esta consulta.</p>
+      {% endif %}
+      <small>Este panel recupera conocimiento guardado; no reentrena ni modifica automáticamente las reglas del clasificador.</small>
+    </section>
+    {% else %}<p class="terminal-prompt">[i] Inserta una descripción para iniciar el análisis.</p><div class="terminal-skeleton"></div><p>El motor clasifica señales conocidas y entrega una orientación inicial. Un analista debe validar el resultado.</p>{% endif %}
+  </article>
+  <aside class="panel ia-history">
+    <details open><summary>Historial local de consultas recientes</summary><p>Se conserva únicamente en este navegador; no se envía al servidor hasta ejecutar el análisis.</p><ol id="analysis-history"></ol><button class="reddit-action" type="button" data-clear-analysis-history>Limpiar historial</button></details>
+  </aside>
+</section>
+{% endblock %}

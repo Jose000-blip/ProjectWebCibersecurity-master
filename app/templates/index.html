@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Inicio · CyberComunidad{% endblock %}
+{% block content %}
+<section class="command-center">
+  <div class="command-left">
+    <article class="panel alert-console">
+      <div class="section-heading"><div><p class="eyebrow"><span class="live-marker"></span> ALERTAS ACTIVAS</p><h2>Centro de mando</h2></div><span class="live-pill"><i class="pulse-dot"></i> LIVE</span></div>
+      <div class="telemetry-grid command-metrics">
+        <div><span>CASOS ACTIVOS</span><strong>{{ metricas.resumen_general.casos_activos }}</strong></div>
+        <div><span>RESPUESTAS</span><strong>{{ metricas.resumen_general.total_soluciones_comunidad }}</strong></div>
+      </div>
+      <ul class="alert-list">
+        {% for alerta in alertas_criticas %}
+        <li><span class="badge severity severity-alta">CRÍTICA</span><a href="/comunidad/casos/{{ alerta.id }}">{{ alerta.titulo }}</a><small>{{ alerta.subcomunidad }} · {{ alerta.fecha_creacion.strftime("%H:%M · %d/%m") if alerta.fecha_creacion else "" }}</small></li>
+        {% else %}<li class="alert-empty">No hay alertas críticas nuevas. El monitoreo permanece activo.</li>{% endfor %}
+      </ul>
+    </article>
+    <form class="panel triage-quick stack-form" action="/ia/analizar-incidente" method="post">
+      <div><p class="eyebrow">TRIAJE RÁPIDO</p><h2>¿Qué está ocurriendo?</h2></div>
+      <label class="sr-only" for="quick-triage">Describe brevemente el incidente</label>
+      <textarea id="quick-triage" name="experiencia_usuario" required minlength="10" maxlength="5000" rows="3" placeholder="Describe síntomas, vector sospechoso y acciones realizadas…"></textarea>
+      <div class="triage-actions"><small>Análisis heurístico inicial · valida con tu equipo SOC</small><button class="button primary" type="submit">Analizar señal ↗</button></div>
+    </form>
+  </div>
+  <aside class="command-right">
+    <div class="section-heading"><div><p class="eyebrow">RESPUESTA VALIDADA</p><h2>Casos destacados de la semana</h2></div></div>
+    {% for caso, solucion in soluciones_destacadas %}
+    <article class="featured-incident content-card">
+      <div class="reddit-post-meta"><span class="badge severity severity-{{ caso.severidad|lower }}">{{ caso.severidad }}</span><span class="case-id">CASE-{{ "%03d"|format(caso.id) }}</span></div>
+      <h3><a href="/comunidad/casos/{{ caso.id }}">{{ caso.titulo }}</a></h3>
+      <span class="verified-badge">✓ RESPUESTA VERIFICADA</span>
+      <p>{{ solucion.consejo_o_solucion[:220] }}{% if solucion.consejo_o_solucion|length > 220 %}…{% endif %}</p>
+      <small>r/{{ caso.subcomunidad[2:] }} · por {{ solucion.usuario }}</small>
+    </article>
+    {% else %}<p class="empty-state">Las respuestas verificadas aparecerán aquí para destacar aprendizajes comunitarios.</p>{% endfor %}
+  </aside>
+</section>
+<section class="section">
+  <div class="section-heading"><div><p class="eyebrow">CAPACIDADES DE PLATAFORMA</p><h2>Inteligencia operativa, en un solo lugar</h2></div><span class="section-index">01 / MODULES</span></div>
+  <div class="bento-grid">
+    <article class="bento-card bento-wide bento-cases"><span class="module-code">01 / COMMUNITY INTELLIGENCE</span><div class="bento-icon">⌁</div><h3>Casos de la comunidad</h3><p>Registro trazable con clasificación de amenazas, evidencia y soluciones colaborativas.</p><a href="/comunidad">Explorar expedientes <span>↗</span></a></article>
+    <article class="bento-card bento-ai"><span class="module-code">02 / THREAT ANALYSIS</span><div class="bento-icon">⌘</div><h3>Analizador de amenazas</h3><p>Triages iniciales con mapeo de técnicas MITRE ATT&amp;CK.</p><a href="/ia">Iniciar análisis <span>↗</span></a></article>
+    <article class="bento-card bento-knowledge"><span class="module-code">03 / KNOWLEDGE BASE</span><div class="bento-icon">▤</div><h3>Base de conocimiento</h3><p>Guías prácticas para prevenir, detectar y responder.</p><a href="/informacion/">Consultar biblioteca <span>↗</span></a></article>
+    <article class="bento-card bento-dashboard"><span class="module-code">04 / THREAT LANDSCAPE</span><div class="bento-icon">◫</div><h3>Dashboard &amp; tendencias</h3><p>Hallazgos locales en contexto histórico por vector de ataque.</p><a href="/dashboard">Ver dashboard <span>↗</span></a></article>
+  </div>
+</section>
+<section class="section">
+  <div class="section-heading"><div><p class="eyebrow">REPORTES RECIENTES</p><h2>Casos destacados</h2></div><a href="/comunidad">Ver todos los casos →</a></div>
+  <div class="card-grid">
+  {% for caso in casos %}
+    <article class="content-card">
+      <div class="case-meta"><span class="case-id">CASE-{{ "%03d"|format(caso.id) }}</span><span class="badge status-active">● {{ caso.estado }}</span></div>
+      {% if caso.imagen_evidencia %}<figure class="evidence-frame"><img src="{{ caso.imagen_evidencia }}" alt="Evidencia visual del caso"><figcaption>EVIDENCIA DIGITAL · APORTADA POR COMUNIDAD</figcaption></figure>{% else %}<figure class="evidence-placeholder"><div aria-hidden="true">⌁</div><figcaption>CASE-{{ "%03d"|format(caso.id) }} · EVIDENCIA DE TEXTO</figcaption></figure>{% endif %}
+      {% for etiqueta in caso.etiquetas_ia.split(",") %}<a class="badge knowledge-tag" href="/informacion/?q={{ etiqueta.strip()|urlencode }}">{{ etiqueta.strip() }}</a>{% endfor %}<h3><a href="/comunidad/casos/{{ caso.id }}">{{ caso.titulo }}</a></h3>
+      <p>{{ caso.experiencia[:180] }}{% if caso.experiencia|length > 180 %}…{% endif %}</p>
+      <small>Severidad {{ caso.severidad }} · {{ caso.fecha_creacion.strftime("%d/%m/%Y") if caso.fecha_creacion else "" }}</small>
+    </article>
+  {% else %}<p class="empty-state">Aún no hay reportes. Comparte el primer caso.</p>{% endfor %}
+  </div>
+</section>
+<section class="section learning">
+  <div><p class="eyebrow">SOC AWARENESS / VIDEO BRIEF</p><h2>Buenas prácticas frente al phishing</h2>
+    <p>Desconfía de solicitudes urgentes, verifica el dominio y utiliza un canal independiente antes de compartir información sensible.</p>
+    <a href="/informacion/defensas">Ver recomendaciones de defensa →</a></div>
+  <div class="video-capsule">
+    <img src="/static/media/video-poster.svg" alt="Portada de cápsula audiovisual de respuesta a incidentes"><button class="video-play" type="button" data-video-chapter="0" aria-label="Reproducir cápsula educativa">▶</button>
+    <iframe class="media-frame video-embed" data-chapter-frame data-video-id="UuuAlP7ay6U" src="https://www.youtube-nocookie.com/embed/UuuAlP7ay6U" title="Video educativo de ciberseguridad" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+    <div class="video-chapters" aria-label="Capítulos de la demostración"><button type="button" data-video-chapter="0">00:00 · Señal</button><button type="button" data-video-chapter="42">00:42 · Verificación</button><button type="button" data-video-chapter="105">01:45 · Contención</button></div>
+  </div>
+</section>
+{% endblock %}

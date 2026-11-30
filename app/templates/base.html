@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Comunidad, conocimiento y prevención de incidentes de ciberseguridad.">
+  <title>{% block title %}Ciberseguridad Comunitaria{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  {% set path = request.url.path if request else '/' %}
+  <header class="site-header">
+    <div class="soc-ticker" aria-label="Estado del centro de operaciones">
+      <div class="ticker-inner">
+        <span class="ticker-live"><i class="pulse-dot"></i>SISTEMA OPERATIVO</span>
+        <span class="soc-alert-indicator alert-{{ soc_alert_class }}" title="{{ soc_recent_count }} incidentes en las últimas 24 horas"><i class="pulse-dot"></i> SOC {{ soc_alert_status }}</span>
+        <span class="ticker-frame">MARCO ACTIVO <strong>MITRE ATT&amp;CK v15</strong> / <strong>NIST CSF 2.0</strong></span>
+        <span class="ticker-audit"><i class="audit-dot"></i>HISTÓRICO ACTIVO</span>
+        <a href="/docs">API <span aria-hidden="true">↗</span></a>
+      </div>
+    </div>
+    <nav class="navbar" aria-label="Navegación principal">
+      <a class="brand" href="/" aria-label="CyberComunidad inicio"><span class="brand-mark">r/</span> CYBER<span>COMUNIDAD</span></a>
+      <div class="nav-links">
+        <a class="{% if path == '/' %}is-active{% endif %}" href="/">Inicio</a>
+        <a class="{% if path.startswith('/comunidad') %}is-active{% endif %}" href="/comunidad">Comunidad</a>
+        <a class="{% if path.startswith('/informacion') %}is-active{% endif %}" href="/informacion/">Inteligencia</a>
+        <a class="{% if path.startswith('/ia') %}is-active{% endif %}" href="/ia">Analizador</a>
+        <a class="{% if path.startswith('/dashboard') %}is-active{% endif %}" href="/dashboard">Dashboard</a>
+      </div>
+      <form class="global-search" action="/buscar" method="get" role="search">
+        <label class="sr-only" for="global-q">Buscar en la plataforma</label>
+        <span class="search-prefix" aria-hidden="true">⌕</span>
+        <input id="global-q" type="search" name="q" placeholder="Buscar en r/Ciberseguridad..." required minlength="2" maxlength="100">
+        <kbd class="search-shortcut" aria-label="Atajo de teclado: barra inclinada">/</kbd>
+        <button type="submit" aria-label="Buscar">↵</button>
+      </form>
+      <div class="nav-tools">
+        <details class="topic-menu">
+          <summary>Temas <span aria-hidden="true">⌄</span></summary>
+          <div class="topic-menu-links">
+            <a href="/comunidad">Todas las comunidades</a>
+            <a href="/comunidad?subcomunidad=r%2FPhishing">r/Phishing</a>
+            <a href="/comunidad?subcomunidad=r%2FRansomware">r/Ransomware</a>
+            <a href="/comunidad?subcomunidad=r%2FFraudeBancario">r/FraudeBancario</a>
+            <a href="/comunidad?subcomunidad=r%2FIngenieriaSocial">r/IngenieriaSocial</a>
+            <a href="/comunidad?subcomunidad=r%2FGeneral">r/General</a>
+          </div>
+        </details>
+        <button class="projector-toggle" type="button" data-projector-toggle aria-pressed="false" title="Activar modo proyector de alto contraste">◐ Proyector</button>
+      </div>
+    </nav>
+  </header>
+  <main id="contenido">{% block content %}{% endblock %}</main>
+  <div class="toast-region" id="toast-region" role="status" aria-live="polite" aria-atomic="true"></div>
+  <button class="profile-drawer-backdrop" type="button" data-close-profile aria-label="Cerrar perfil" hidden></button>
+  <aside class="profile-drawer" id="profile-drawer" aria-label="Expediente de usuario" aria-hidden="true">
+    <button class="profile-drawer-close" type="button" data-close-profile aria-label="Cerrar perfil">×</button>
+    <div id="profile-drawer-content"><p class="eyebrow">EXPEDIENTE DE ANALISTA</p><p>Selecciona un colaborador para consultar su actividad pública.</p></div>
+  </aside>
+  <div class="modal fade" id="shortcuts-modal" tabindex="-1" aria-labelledby="shortcuts-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+      <div class="modal-header"><h2 class="modal-title fs-5" id="shortcuts-title">Atajos de navegación</h2><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+      <div class="modal-body shortcut-list"><p><kbd>j</kbd> Siguiente publicación</p><p><kbd>k</kbd> Publicación anterior</p><p><kbd>↑</kbd> Voto positivo en la seleccionada</p><p><kbd>↓</kbd> Voto negativo en la seleccionada</p><p><kbd>/</kbd> Enfocar búsqueda global</p><p><kbd>?</kbd> Mostrar esta guía</p><p><kbd>Esc</kbd> Cerrar ventanas o formularios</p><small>Los atajos de navegación y votos se desactivan al escribir en campos de texto.</small></div>
+    </div></div>
+  </div>
+  <div class="modal fade evidence-modal" id="evidence-modal" tabindex="-1" aria-label="Visor forense de evidencia" aria-hidden="true">
+    <div class="modal-dialog modal-fullscreen"><div class="modal-content"><div class="modal-header"><span class="evidence-warning">EVIDENCIA NO CONFIABLE · VISOR FORENSE</span><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar visor"></button></div><div class="modal-body"><img id="evidence-modal-image" alt="Evidencia ampliada"></div></div></div>
+  </div>
+  <button class="keyboard-help" type="button" data-open-shortcuts aria-label="Mostrar atajos de teclado">?</button>
+  <footer class="site-footer">
+    <p><span class="brand-mark">r/</span> CYBERCOMUNIDAD · COMUNIDAD DE INTELIGENCIA Y RESPUESTA</p>
+    <p>Los análisis son apoyo educativo y no sustituyen la respuesta profesional a incidentes.</p>
+  </footer>
+  <script src="/static/js/app.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}Comunidad · CyberComunidad{% endblock %}
+{% block content %}
+<section class="reddit-page">
+  <div class="reddit-community-banner">
+    <div class="reddit-community-icon" aria-hidden="true">r/</div>
+    <div><p>r/Ciberseguridad</p><h1>Comunidad de ciberseguridad</h1><span>Incidentes, prevención y respuestas compartidas</span></div>
+    <button class="button reddit-primary" type="button" data-open-composer>Crear publicación</button>
+  </div>
+  <div class="reddit-layout">
+    <aside class="reddit-left">
+      <nav class="reddit-side-nav" aria-label="Secciones de la comunidad">
+        <a class="active" href="/comunidad"><span>⌂</span> Comunidad</a>
+        <a href="/informacion/"><span>▤</span> Conocimiento</a>
+        <a href="/dashboard"><span>▥</span> Estadísticas</a>
+      </nav>
+      <nav class="reddit-side-nav subreddit-nav" aria-label="Subcomunidades">
+        <h2>Comunidades</h2>
+        {% for nombre in subcomunidades %}
+        <a class="{% if subcomunidad_activa == nombre %}active{% endif %}" href="/comunidad?subcomunidad={{ nombre|urlencode }}"><span>r/</span>{{ nombre[2:] }}<small class="community-count">{{ conteo_subcomunidades.get(nombre, 0) }}</small></a>
+        {% endfor %}
+      </nav>
+      <section class="reddit-side-card">
+        <h2>Acerca de la comunidad</h2>
+        <p>Un espacio para reportar incidentes de forma responsable y compartir mitigaciones útiles.</p>
+        <div class="reddit-community-stats"><strong>{{ metricas.casos_activos }}</strong><span>casos activos</span></div>
+        <div class="reddit-community-stats"><strong>{{ metricas.total_soluciones_comunidad }}</strong><span>respuestas útiles</span></div>
+      </section>
+      <section class="reddit-side-card">
+        <h2>Reglas de publicación</h2>
+        <ol><li>No publiques contraseñas ni datos personales.</li><li>Describe hechos verificables; evita archivos sospechosos.</li><li>Comparte mitigaciones seguras y respetuosas.</li></ol>
+      </section>
+      <section class="reddit-side-card playbook-card">
+        <h2>Playbooks · {{ subcomunidad_activa or "r/General" }}</h2>
+        {% for item in playbooks %}<a class="playbook-link" href="/informacion/?q={{ item.titulo|urlencode }}"><strong>{{ item.titulo }}</strong><small>{{ item.categoria|upper }} · checklist de respuesta</small></a>{% endfor %}
+        {% for auditoria in auditorias_relacionadas %}<a class="playbook-link" href="/buscar?q={{ auditoria.normativa|urlencode }}&amp;tipo=auditorias"><strong>{{ auditoria.normativa }}</strong><small>CONTROL Y AUDITORÍA ↗</small></a>{% endfor %}
+        {% if not playbooks and not auditorias_relacionadas %}<a href="/informacion/defensas">Consultar guías de defensa →</a>{% endif %}
+      </section>
+    </aside>
+    <section class="reddit-feed" aria-label="Publicaciones de la comunidad">
+      <nav class="mobile-subcommunities" aria-label="Comunidades rápidas">
+        <a class="{% if not subcomunidad_activa %}active{% endif %}" href="/comunidad">Todas</a>
+        {% for nombre in subcomunidades %}
+        <a class="{% if subcomunidad_activa == nombre %}active{% endif %}" href="/comunidad?subcomunidad={{ nombre|urlencode }}">{{ nombre }} <span>{{ conteo_subcomunidades.get(nombre, 0) }}</span></a>
+        {% endfor %}
+      </nav>
+      <form class="reddit-search" action="/comunidad" method="get" role="search">
+        <label class="sr-only" for="community-search">Buscar en la comunidad</label>
+        <input id="community-search" name="q" value="{{ filtros.palabra_clave }}" placeholder="Buscar publicaciones en r/Ciberseguridad" maxlength="100">
+        <input type="hidden" name="orden" value="{{ orden }}">
+        {% if subcomunidad_activa %}<input type="hidden" name="subcomunidad" value="{{ subcomunidad_activa }}">{% endif %}
+        <button type="submit" aria-label="Buscar">⌕</button>
+      </form>
+      <details class="reddit-create" id="crear-publicacion">
+        <summary><span class="reddit-avatar">C</span><span>Crear una publicación</span><span class="reddit-create-icon">＋</span></summary>
+        <form action="/comunidad/casos" method="post" enctype="multipart/form-data" class="stack-form reddit-post-form">
+          <div class="composer-heading"><span class="eyebrow">NUEVO REPORTE · INGESTA COMUNITARIA</span><button type="button" class="composer-close" data-close-composer aria-label="Cerrar formulario">×</button></div>
+          <label>Nombre visible<input name="usuario" required minlength="2" maxlength="80" placeholder="Ej. Analista SOC"></label>
+          <label>Título de la publicación<input name="titulo" required minlength="4" maxlength="160" placeholder="Resume el incidente o hallazgo"></label>
+          <div class="duplicate-suggestions" data-duplicate-suggestions hidden aria-live="polite"></div>
+          <label>Descripción<textarea name="experiencia" required minlength="10" maxlength="5000" rows="5" placeholder="¿Qué ocurrió? ¿Qué medidas tomaste?"></textarea></label>
+          <div class="report-templates" aria-label="Plantillas para redactar el reporte"><span>Plantilla:</span><button type="button" data-insert-template="Vector de entrada: ">Vector de entrada</button><button type="button" data-insert-template="\nSíntomas observados: ">Síntomas observados</button><button type="button" data-insert-template="\nAcciones tomadas: ">Acciones tomadas</button></div>
+          <div class="form-row-3">
+            <label>Subcomunidad<select name="subcomunidad"><option value="">Detectar automáticamente</option>{% for nombre in subcomunidades %}<option value="{{ nombre }}" {% if subcomunidad_activa == nombre %}selected{% endif %}>{{ nombre }}</option>{% endfor %}</select></label>
+            <label>Flair<select name="flair"><option>Caso Real</option><option>Urgente</option><option>Resuelto</option><option>Guía</option></select></label>
+            <label>Severidad<select name="severidad"><option>Media</option><option>Baja</option><option>Alta</option></select></label>
+          </div>
+          <label>Evidencia visual (opcional)<input id="evidence-file" type="file" name="imagen_evidencia" accept="image/jpeg,image/png,image/gif,image/webp" aria-describedby="evidence-feedback"></label>
+          <span id="evidence-feedback" class="form-feedback" aria-live="polite"></span>
+          <p class="form-hint">JPEG, PNG, GIF o WebP · máximo 5 MB. Elimina metadatos y oculta datos personales.</p>
+          <button class="button reddit-primary" type="submit">Publicar</button>
+        </form>
+      </details>
+      <nav class="reddit-sort" aria-label="Ordenar publicaciones">
+        {% for order, label in [("hot", "🔥 Tendencia"), ("top", "⬆ Más votadas"), ("new", "🆕 Nuevas"), ("sin_resolver", "❓ Sin resolver")] %}
+        <a class="{% if orden == order %}selected{% endif %}" href="/comunidad?orden={{ order }}{% if subcomunidad_activa %}&amp;subcomunidad={{ subcomunidad_activa|urlencode }}{% endif %}{% if filtros.palabra_clave %}&amp;q={{ filtros.palabra_clave|urlencode }}{% endif %}">{{ label }}</a>
+        {% endfor %}
+        <button class="reddit-sort-link" type="button" data-saved-filter title="Filtrar publicaciones guardadas en este navegador">★ Guardados</button>
+        <button class="reddit-sort-link density-toggle" type="button" data-density-toggle aria-pressed="false">▤ Vista compacta</button>
+        <a class="reddit-history-link {% if historico %}selected{% endif %}" href="/comunidad?estado={{ 'Activo' if historico else 'Inactivo' }}{% if subcomunidad_activa %}&amp;subcomunidad={{ subcomunidad_activa|urlencode }}{% endif %}">{{ "Casos activos" if historico else "Histórico" }}</a>
+      </nav>
+      <div class="feed-state-label"><span class="pulse-dot"></span>{{ "HISTÓRICO · BORRADO LÓGICO" if historico else "CANAL EN VIVO · CASOS ACTIVOS" }}</div>
+      <div class="reddit-post-list" data-post-list>
+      {% for caso in casos %}
+        <article class="reddit-post{% if caso.votos_negativos >= 3 %} quarantined-post{% endif %}" data-case-post="{{ caso.id }}" data-post-index="{{ loop.index0 }}" tabindex="0">
+          {% if caso.votos_negativos >= 3 %}<details class="quarantine-warning post-quarantine"><summary>⚠ Publicación colapsada por {{ caso.votos_negativos }} votos negativos</summary><div class="quarantined-content post-body-grid">{% endif %}
+          <div class="post-vote-rail vote-control" data-vote-control data-vote-url="/comunidad/casos/{{ caso.id }}/votar">
+            <button class="vote-arrow" type="button" data-vote-direction="up" aria-label="Votar positivo" title="Voto positivo">▲</button>
+            <span class="vote-score" data-vote-score>{{ caso.votos_positivos - caso.votos_negativos }}</span>
+            <button class="vote-arrow" type="button" data-vote-direction="down" aria-label="Votar negativo" title="Voto negativo">▼</button>
+          </div>
+          <div class="reddit-post-content">
+            <div class="reddit-post-meta"><span class="reddit-avatar small">{{ caso.usuario[:1]|upper }}</span><strong>{{ caso.subcomunidad }}</strong><span>·</span><span>Publicado por <button class="user-profile-link username" type="button" data-user-profile="{{ caso.usuario }}">{{ caso.usuario }}</button></span><span class="karma-badge" title="Rango calculado con los votos netos del autor">{{ karma_usuarios.get(caso.usuario, {}).get("rango", "Novato") }}</span>{% for medalla in karma_usuarios.get(caso.usuario, {}).get("medallas", []) %}<span class="badge specialty-badge" title="Insignia desbloqueada: {{ medalla }}">✦ {{ medalla }}</span>{% endfor %}<span>·</span><time>{{ caso.fecha_creacion.strftime("%d/%m/%Y") if caso.fecha_creacion else "" }}</time><span class="badge severity severity-{{ caso.severidad|lower }}" title="Nivel de riesgo declarado: {{ caso.severidad }}">{{ caso.severidad }}</span>{% if caso.estado == "Inactivo" %}<span class="badge status-inactive">INACTIVO</span>{% endif %}</div>
+            <h2><a href="/comunidad/casos/{{ caso.id }}">{{ caso.titulo }}</a></h2>
+            <p class="post-preview">{{ caso.experiencia[:420] }}{% if caso.experiencia|length > 420 %}…{% endif %}</p>
+            <div class="reddit-tags">{% for etiqueta in caso.etiquetas_ia.split(",") %}<a class="badge knowledge-tag" href="/informacion/?q={{ etiqueta.strip()|urlencode }}">{{ etiqueta.strip() }}</a>{% endfor %}<span class="flair flair-{{ caso.flair|lower|replace(' ', '-') }}">{{ caso.flair }}</span><span class="reddit-case-id">CASE-{{ "%03d"|format(caso.id) }}</span></div>
+            {% if caso.imagen_evidencia %}<figure class="evidence-frame reddit-evidence"><span class="evidence-warning">EVIDENCIA · TRATAR COMO NO CONFIABLE</span><a href="{{ caso.imagen_evidencia }}" target="_blank" rel="noopener"><img src="{{ caso.imagen_evidencia }}" alt="Evidencia visual adjunta al caso"></a><figcaption>CASE-{{ "%03d"|format(caso.id) }} · {{ caso.fecha_creacion.strftime("%Y-%m-%d %H:%M UTC") if caso.fecha_creacion else "FECHA NO DISPONIBLE" }} · ARCHIVO VISUAL APORTADO POR LA COMUNIDAD</figcaption></figure>{% endif %}
+            <div class="reddit-post-actions">
+              <a class="reddit-action" href="/comunidad/casos/{{ caso.id }}">▤ {{ respuestas_totales.get(caso.id, 0) }} respuestas</a>
+              <span class="reddit-action">⚑ Severidad {{ caso.severidad }}</span>
+              <button class="reddit-action save-case" type="button" data-save-case="{{ caso.id }}">☆ Guardar</button>
+              {% if not historico %}<button class="reddit-action reddit-mod-action" data-delete="/comunidad/casos/{{ caso.id }}">Desactivar</button>{% endif %}
+            </div>
+          </div>
+          {% if caso.votos_negativos >= 3 %}</div></details>{% endif %}
+        </article>
+      {% else %}<div class="reddit-empty-state"><span class="empty-icon">⌕</span><h2>Sin señales en este canal</h2><p>No hay publicaciones que coincidan con estos filtros.</p><button class="button secondary" type="button" data-open-composer>Crear un reporte</button><a href="/comunidad">Limpiar filtros</a></div>{% endfor %}
+      </div>
+    </section>
+    <aside class="reddit-right">
+      <section class="reddit-side-card reddit-about">
+        <div class="reddit-about-banner"></div><h2>r/Ciberseguridad</h2>
+        <p>Aprende de experiencias reales y ayuda a convertir incidentes en mejores prácticas.</p>
+        <button class="button reddit-primary full-width" type="button" data-open-composer>Crear publicación</button>
+        <a class="reddit-about-link" href="/dashboard">Explorar tendencias de amenazas →</a>
+      </section>
+      <section class="reddit-side-card"><h2>Recursos</h2><a class="reddit-resource" href="/informacion/defensas">Guías de defensa</a><a class="reddit-resource" href="/ia">Analizar un incidente</a><a class="reddit-resource" href="/docs">Documentación de la API</a></section>
+      <section class="reddit-side-card">
+        <h2>Reputación de la comunidad</h2>
+        {% if ranking_colaboradores %}<ol class="ranking-list">{% for user in ranking_colaboradores[:5] %}<li><span class="ranking-number">{{ loop.index }}</span><span class="ranking-user username">{{ user.usuario }}<small class="rank-label">{{ user.rango }}</small></span><span class="ranking-karma">{{ user.karma }} pts</span></li>{% endfor %}</ol>{% else %}<p>El ranking aparecerá con la actividad de la comunidad.</p>{% endif %}
+      </section>
+      <section class="reddit-side-card">
+        <h2>Señal destacada · 7 días</h2>
+        {% if amenaza_semanal %}<span class="badge severity severity-alta">{{ amenaza_semanal[0] }}</span><p>{{ amenaza_semanal[1] }} reporte{{ "s" if amenaza_semanal[1] != 1 else "" }} en los últimos siete días.</p>{% else %}<p>Sin reportes nuevos esta semana. Mantén las alertas activas.</p>{% endif %}
+        <a class="reddit-about-link" href="/dashboard">Ver tablero de amenazas →</a>
+      </section>
+      <article class="weekly-challenge panel" data-weekly-challenge>
+        <div class="challenge-heading"><span class="badge">RETO SEMANAL</span><span class="case-id">SIMULACRO</span></div>
+        <h2>¿Phishing o legítimo?</h2>
+        <p>“Tu cuenta será suspendida en 30 minutos. Confirma tu contraseña desde el botón para evitar el bloqueo.”</p>
+        <div class="challenge-actions btn-group" role="group" aria-label="Clasifica el mensaje de práctica">
+          <button type="button" class="btn btn-outline-info" data-quiz-choice="phishing">Es phishing</button>
+          <button type="button" class="btn btn-outline-success" data-quiz-choice="legitimo">Es legítimo</button>
+        </div>
+        <p class="challenge-feedback" data-quiz-feedback aria-live="polite"></p>
+        <details class="challenge-clues" data-quiz-clues hidden><summary>Revelar pistas forenses</summary><ul><li>Urgencia artificial y amenaza de suspensión.</li><li>Solicitud de contraseña desde un enlace no verificado.</li><li>La autenticidad debe comprobarse por un canal oficial independiente.</li></ul></details>
+      </article>
+    </aside>
+  </div>
+</section>
+{% endblock %}

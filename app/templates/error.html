@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Error {{ status_code }} · CyberComunidad{% endblock %}
+{% block content %}
+<section class="error-page perimeter-error">
+  <div class="terminal-bar"><span class="terminal-lights"><i></i><i></i><i></i></span><span>perimeter-monitor.log</span><span>REQUEST DENIED</span></div>
+  <p class="eyebrow">⚠ {% if status_code == 404 %}PERÍMETRO DE APLICACIÓN · EXPEDIENTE NO LOCALIZADO{% elif status_code == 422 %}PERÍMETRO DE APLICACIÓN · VALIDACIÓN DE SOLICITUD{% else %}PERÍMETRO DE APLICACIÓN · SOLICITUD DETENIDA{% endif %}</p>
+  <h1>Error {{ status_code }}</h1>
+  <p>{% if message is string %}{{ message }}{% else %}Los datos enviados no son válidos.{% endif %}</p>
+  <p class="mono-list">[i] La solicitud se detuvo de forma segura. No se modificaron expedientes fuera de esta operación.</p>
+  <div class="hero-actions"><a class="button primary" href="/comunidad">Volver al feed activo</a><a class="button secondary" href="/docs">Consultar API</a></div>
+</section>
+{% endblock %}

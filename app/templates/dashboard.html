@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · CyberComunidad{% endblock %}
+{% block content %}
+<section class="page-heading"><p class="eyebrow">OBSERVABILIDAD</p><h1>Dashboard de amenazas</h1><p>Métricas derivadas de los reportes de la plataforma y referencias históricas externas.</p></section>
+<section class="section dashboard-bento">
+  <article class="metric-card kpi-primary"><span>EXPEDIENTES ACTIVOS</span><strong>{{ metricas.resumen_general.casos_activos }}</strong><small>CASOS EN MONITOREO</small></article>
+  <article class="metric-card"><span>HISTÓRICO / AUDITORÍA</span><strong>{{ metricas.resumen_general.casos_historicos_inactivos }}</strong><small>REGISTROS CONSERVADOS</small></article>
+  <article class="metric-card"><span>COINCIDENCIA CON DATASET</span><strong>{{ metricas.contraste_dataset.porcentaje_coincidencia }}<small>%</small></strong><small>REPORTES / VECTORES</small></article>
+  <article class="metric-card kpi-impact"><span>IMPACTO INDICATIVO</span><strong>${{ "{:,.0f}".format(metricas.contraste_dataset.impacto_estimado_usd) }}</strong><small>USD · ESTIMACIÓN, NO PÉRDIDA OBSERVADA</small></article>
+</section>
+<section class="section chart-grid">
+  <article class="panel"><h2>Amenazas detectadas</h2><canvas id="threatChart" aria-label="Gráfica de amenazas" role="img"></canvas></article>
+  <article class="panel"><h2>Casos activos e históricos</h2><canvas id="statusChart" aria-label="Gráfica de estado de casos" role="img"></canvas></article>
+  <article class="panel"><h2>Soluciones más votadas</h2><canvas id="solutionChart" aria-label="Gráfica de soluciones" role="img"></canvas></article>
+  <article class="panel"><h2>Vectores: reportes vs. referencia</h2><canvas id="datasetChart" aria-label="Comparación de participación local e histórica por vector" role="img"></canvas></article>
+</section>
+<section class="section panel">
+  <div class="section-heading"><div><p class="eyebrow">PARTICIPACIÓN COMUNITARIA</p><h2>Colaboradores destacados</h2></div><span class="case-id">KARMA POR VOTOS NETOS</span></div>
+  {% if metricas.ranking_colaboradores %}
+  <ol class="ranking-list">{% for colaborador in metricas.ranking_colaboradores %}<li class="ranked-contributor"><span class="ranking-number">{{ loop.index }}</span><span class="ranking-user">{{ colaborador.usuario }} <span class="karma-badge">{{ colaborador.rango }}</span><span class="contributor-medals">{% for medalla in colaborador.medallas %}<span class="badge">{{ medalla }}</span>{% endfor %}</span><span class="progress rank-progress" role="progressbar" aria-label="Progreso a {{ colaborador.siguiente_rango }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ colaborador.progreso_pct }}"><span class="progress-bar" style="width:{{ colaborador.progreso_pct }}%"></span></span><small>Faltan {{ colaborador.faltan }} karma para {{ colaborador.siguiente_rango }}</small></span><span class="ranking-karma">{{ colaborador.karma }} pts</span></li>{% endfor %}</ol>
+  {% else %}<p>Aún no hay actividad comunitaria suficiente para construir el ranking.</p>{% endif %}
+  <small>El karma se calcula a partir de votos positivos menos negativos en publicaciones y respuestas; sin autenticación, es una métrica demostrativa.</small>
+</section>
+<section class="section panel campaign-timeline">
+  <div class="section-heading"><div><p class="eyebrow">CORRELACIÓN TEMPORAL · 30 DÍAS</p><h2>Campañas y modalidades activas</h2></div><span class="case-id">AGRUPACIÓN POR ETIQUETAS</span></div>
+  {% if metricas.linea_tiempo_campanas %}
+  <ol class="campaign-list">{% for campaign in metricas.linea_tiempo_campanas %}<li><span class="campaign-marker"></span><div><strong>{{ campaign.modalidad }}</strong><small>{{ campaign.desde }} → {{ campaign.hasta }}</small><span>{{ campaign.casos }} casos correlacionados · {% for case_id in campaign.ids %}<a href="/comunidad/casos/{{ case_id }}">CASE-{{ "%03d"|format(case_id) }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</span></div></li>{% endfor %}</ol>
+  {% else %}<p>No se detectan campañas con múltiples casos relacionados en los últimos 30 días.</p>{% endif %}
+  <small>La agrupación por etiquetas y fechas indica coincidencia temporal; no confirma que los incidentes compartan un mismo actor o campaña.</small>
+</section>
+<section class="section panel comparison-panel"><div class="section-heading"><div><p class="eyebrow">INTELLIGENCE CORRELATION</p><h2>Hallazgos por vector de ataque</h2></div><span class="case-id">LOCAL ↔ HISTÓRICO</span></div>
+  <p>{{ metricas.contraste_dataset.reportes_coincidentes }} de {{ metricas.resumen_general.total_casos_reportados }} reportes coinciden con categorías disponibles del dataset.</p>
+  <p>Impacto indicativo estimado: <strong>${{ "{:,.2f}".format(metricas.contraste_dataset.impacto_estimado_usd) }} USD</strong>. No es pérdida observada: aplica el costo promedio de las referencias históricas correspondientes a las categorías locales.</p>
+  <div class="table-wrap"><table><thead><tr><th>Vector de amenaza</th><th>Reportes locales</th><th>Porción local</th><th>Incidentes históricos</th><th>Porción dataset*</th><th>Costo promedio USD</th><th>Impacto indicativo USD</th></tr></thead><tbody>
+  {% for row in metricas.contraste_dataset.comparativo_vectores %}<tr><td>{{ row.tipo_amenaza }}</td><td>{{ row.reportes_locales }}</td><td>{{ row.porcentaje_reportes_locales }}%</td><td>{{ row.incidentes_historicos }} <small>({{ row.anio_referencia }})</small></td><td>{{ row.participacion_historica_pct }}%</td><td>${{ "{:,.0f}".format(row.costo_promedio_usd) }}</td><td>${{ "{:,.0f}".format(row.impacto_estimado_usd) }}</td></tr>{% endfor %}
+  </tbody></table><small>* Participación calculada sobre el último registro disponible por vector.</small></div>
+  <h3 class="subheading">Registros del dataset de referencia</h3>
+  <div class="table-wrap"><table><thead><tr><th>Año</th><th>Amenaza</th><th>Sector</th><th>Incidentes</th><th>Costo promedio USD</th><th>Fuente / nota</th></tr></thead><tbody>
+  {% for row in metricas.contraste_dataset.dataset %}<tr><td>{{ row.anio }}</td><td>{{ row.tipo_amenaza }}</td><td>{{ row.sector_afectado }}</td><td>{{ row.incidentes_reportados }}</td><td>${{ "{:,.0f}".format(row.costo_promedio_usd) }}</td><td>{{ row.fuente }}</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const metrics = {{ metricas | tojson }};
+Chart.defaults.color = '#c4cad6';
+Chart.defaults.borderColor = 'rgba(138,147,166,.18)';
+const threatLabels = Object.keys(metrics.top_amenazas_detectadas);
+const threatValues = Object.values(metrics.top_amenazas_detectadas);
+const chartColors = ['#ff5c35', '#8b95ff', '#22c58b', '#f5a623', '#f44369'];
+new Chart(document.getElementById('threatChart'), {type:'bar',data:{labels:threatLabels,datasets:[{label:'Reportes',data:threatValues,backgroundColor:chartColors,borderRadius:6}]},options:{responsive:true,plugins:{legend:{display:false}}}});
+new Chart(document.getElementById('statusChart'), {type:'doughnut',data:{labels:['Activos','Inactivos'],datasets:[{data:[metrics.resumen_general.casos_activos,metrics.resumen_general.casos_historicos_inactivos],backgroundColor:['#22c58b','#384056'],borderColor:'#151821'}]},options:{responsive:true}});
+const solutions = metrics.soluciones_mas_votadas;
+new Chart(document.getElementById('solutionChart'), {type:'bar',data:{labels:solutions.map(x=>x.consejo_o_solucion.slice(0,30)),datasets:[{label:'Votos útiles',data:solutions.map(x=>x.votos_utiles),backgroundColor:'#8b95ff',borderRadius:6}]},options:{indexAxis:'y',responsive:true,plugins:{legend:{display:false}}}});
+const vectors = metrics.contraste_dataset.comparativo_vectores;
+new Chart(document.getElementById('datasetChart'), {type:'bar',data:{labels:vectors.map(x=>x.tipo_amenaza),datasets:[{label:'Reportes locales (%)',data:vectors.map(x=>x.porcentaje_reportes_locales),backgroundColor:'#ff5c35',borderRadius:6},{label:'Participación histórica (%)',data:vectors.map(x=>x.participacion_historica_pct),backgroundColor:'#8b95ff',borderRadius:6}]},options:{responsive:true,scales:{y:{beginAtZero:true,ticks:{callback:value=>`${value}%`}}}}});
+</script>
+{% endblock %}

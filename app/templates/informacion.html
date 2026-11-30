@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Conocimiento · CyberComunidad{% endblock %}
+{% block content %}
+<section class="page-heading"><p class="eyebrow">BASE DE CONOCIMIENTO</p><h1>Aprendizaje práctico</h1><p>Contenido sobre amenazas, defensas y herramientas de seguridad.</p></section>
+<section class="section">
+  <form action="/informacion/" method="get" class="knowledge-search"><label for="knowledge-q">Buscar término o ataque</label><input id="knowledge-q" name="q" value="{{ q }}" placeholder="Phishing, ransomware, MFA…" maxlength="100"><button class="button secondary" type="submit">Buscar conocimiento</button></form>
+  <nav class="category-nav" aria-label="Categorías de conocimiento">
+    <a class="{% if not categoria %}selected{% endif %}" href="/informacion/">Todo</a><a class="{% if categoria == 'ataques' %}selected{% endif %}" href="/informacion/ataques">Ataques</a><a class="{% if categoria == 'defensas' %}selected{% endif %}" href="/informacion/defensas">Defensas</a><a class="{% if categoria == 'herramientas' %}selected{% endif %}" href="/informacion/herramientas">Herramientas</a>
+  </nav>
+  <div class="card-grid">
+  {% for item in items %}
+    <article class="content-card"><span class="badge">{{ item.categoria }}</span><h2>{{ item.titulo }}</h2><p>{{ item.descripcion }}</p>
+      <details class="response-checklist" data-checklist="info-{{ item.id }}">
+        <summary>Checklist interactivo de respuesta</summary>
+        <div class="checklist-items">
+          {% if item.categoria == "defensas" %}
+          {% set pasos = ["Aislar el equipo o cuenta afectada", "Revocar sesiones y credenciales expuestas", "Activar MFA y verificar accesos", "Preservar evidencias y registrar hora", "Validar restauración o recuperación segura"] %}
+          {% elif item.categoria == "ataques" %}
+          {% set pasos = ["No abrir enlaces ni adjuntos sospechosos", "Verificar el origen por un canal independiente", "Reportar el incidente al equipo responsable", "Preservar mensaje y encabezados como evidencia"] %}
+          {% else %}
+          {% set pasos = ["Usar la herramienta en un entorno autorizado", "Validar resultados y posibles falsos positivos", "Registrar versión, fecha y fuente de datos", "Compartir hallazgos sin exponer información sensible"] %}
+          {% endif %}
+          {% for paso in pasos %}<label class="checklist-step"><input type="checkbox" data-checklist-item><span>{{ paso }}</span></label>{% endfor %}
+        </div>
+        <div class="progress checklist-progress" role="progressbar" aria-label="Progreso de mitigación" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress-bar" data-checklist-progress style="width:0%">0%</div></div>
+        <small data-checklist-status>0% completado · avance guardado en este navegador</small>
+      </details>
+      {% if item.imagen_url %}<figure class="evidence-frame"><img src="{{ item.imagen_url }}" alt="Ilustración: {{ item.titulo }}"><figcaption>RECURSO VISUAL · {{ item.titulo|upper }}</figcaption></figure>{% endif %}
+      {% if item.video_url %}<video class="media-frame" controls preload="metadata"><source src="{{ item.video_url }}">Video no compatible.</video>{% endif %}
+      <button class="button danger" data-delete="/informacion/{{ item.id }}">Eliminar artículo</button>
+    </article>
+  {% else %}<p class="empty-state">No hay artículos para esta categoría.</p>{% endfor %}
+  </div>
+</section>
+<section class="section panel tactic-matrix">
+  <div class="section-heading"><div><p class="eyebrow">MITRE ATT&amp;CK · DEFENSA POR FASE</p><h2>Matriz táctica de señales comunitarias</h2></div><span class="case-id">CASOS ACTIVOS</span></div>
+  <div class="tactic-columns">
+    {% for phase in matriz_tactica %}<article class="tactic-card" title="{{ phase.descripcion }}"><span class="badge">{{ phase.fase }}</span><h3>{{ phase.tecnica }}</h3><p>{{ phase.descripcion }}</p><strong>{{ phase.casos }}</strong><small>casos relacionados</small></article>{% endfor %}
+  </div>
+</section>
+<section class="section learning knowledge-capsule">
+  <div><p class="eyebrow">CÁPSULA AUDIOVISUAL · RESPUESTA SEGURA</p><h2>Fases de análisis y defensa</h2><p>Usa los capítulos para revisar señales, validar fuentes y aplicar contención.</p><div class="video-chapters"><button type="button" data-video-chapter="0">00:00 · Detectar</button><button type="button" data-video-chapter="42">00:42 · Validar</button><button type="button" data-video-chapter="105">01:45 · Responder</button></div></div>
+  <div class="video-capsule"><img src="/static/media/video-poster.svg" alt="Portada de demostración de respuesta a incidentes"><button class="video-play" type="button" data-video-chapter="0" aria-label="Reproducir cápsula educativa">▶</button><iframe class="media-frame video-embed" data-chapter-frame data-video-id="UuuAlP7ay6U" src="https://www.youtube-nocookie.com/embed/UuuAlP7ay6U" title="Cápsula de ciberseguridad" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+</section>
+<section class="section panel content-management">
+  <div class="section-heading"><div><p class="eyebrow">CONTRIBUCIONES</p><h2>Ampliar la biblioteca</h2></div><span class="case-id">RECURSOS VERIFICABLES</span></div>
+  <details class="content-add">
+    <summary>Agregar un recurso técnico</summary>
+    <form action="/informacion/" method="post" class="stack-form">
+      <label>Título<input name="titulo" required minlength="3" maxlength="160"></label>
+      <label>Descripción<textarea name="descripcion" required minlength="10" maxlength="5000" rows="4"></textarea></label>
+      <label>Categoría<select name="categoria" required><option value="ataques">Ataques</option><option value="defensas">Defensas</option><option value="herramientas">Herramientas</option></select></label>
+      <label>URL de imagen<input name="imagen_url" type="url" maxlength="500"></label>
+      <label>URL de video<input name="video_url" type="url" maxlength="500"></label>
+      <button class="button primary" type="submit">Guardar artículo</button>
+    </form>
+  </details>
+</section>
+{% endblock %}

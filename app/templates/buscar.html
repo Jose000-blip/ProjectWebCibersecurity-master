@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Búsqueda · CyberComunidad{% endblock %}
+{% block content %}
+<section class="page-heading search-heading"><p class="eyebrow">BÚSQUEDA GLOBAL</p><h1>Resultados para “{{ q }}”</h1><p>Afina por tipo, subcomunidad, estado y votos para llegar al expediente adecuado.</p></section>
+<section class="section panel search-filter-panel">
+  <form action="/buscar" method="get" class="search-filters">
+    <label>Texto<input name="q" value="{{ q }}" required minlength="2" maxlength="100"></label>
+    <label>Tipo de registro<select name="tipo"><option value="todos" {% if tipo == "todos" %}selected{% endif %}>Todos</option><option value="casos" {% if tipo == "casos" %}selected{% endif %}>Casos</option><option value="soluciones" {% if tipo == "soluciones" %}selected{% endif %}>Soluciones</option><option value="ataques" {% if tipo == "ataques" %}selected{% endif %}>Ataques</option><option value="herramientas" {% if tipo == "herramientas" %}selected{% endif %}>Herramientas</option><option value="auditorias" {% if tipo == "auditorias" %}selected{% endif %}>Auditorías</option></select></label>
+    <label>Subcomunidad<select name="subcomunidad"><option value="">Todas</option>{% for nombre in subcomunidades %}<option value="{{ nombre }}" {% if subcomunidad == nombre %}selected{% endif %}>{{ nombre }}</option>{% endfor %}</select></label>
+    <label>Estado de casos<select name="estado"><option value="Activo" {% if estado == "Activo" %}selected{% endif %}>Activos</option><option value="Inactivo" {% if estado == "Inactivo" %}selected{% endif %}>Archivados</option></select></label>
+    <label>Votos netos mínimos<input name="votos_min" type="number" min="0" value="{{ votos_min }}"></label>
+    {% if usuario %}<input type="hidden" name="usuario" value="{{ usuario }}">{% endif %}
+    <button class="button primary" type="submit">Aplicar filtros</button>
+  </form>
+</section>
+<div class="search-results">
+{% if casos %}<section class="section search-result-group"><div class="section-heading"><div><p class="eyebrow">EXPEDIENTES</p><h2>Casos</h2></div><span class="result-count">{{ casos|length }} resultado{{ "s" if casos|length != 1 else "" }}</span></div><div class="card-grid">
+{% for caso in casos %}<article class="content-card"><span class="badge">{{ caso.subcomunidad }} · {{ caso.estado }}</span><h3><a href="/comunidad/casos/{{ caso.id }}">{{ caso.titulo }}</a></h3><p>{{ caso.experiencia }}</p><small>Publicado por <button class="user-profile-link username" type="button" data-user-profile="{{ caso.usuario }}">{{ caso.usuario }}</button> · {{ caso.votos_positivos - caso.votos_negativos }} votos netos</small></article>{% endfor %}
+</div></section>{% endif %}
+{% if items %}<section class="section search-result-group"><div class="section-heading"><div><p class="eyebrow">BIBLIOTECA TÉCNICA</p><h2>Conocimiento</h2></div><span class="result-count">{{ items|length }} recurso{{ "s" if items|length != 1 else "" }}</span></div><div class="card-grid">
+{% for item in items %}<article class="content-card"><span class="badge">{{ item.categoria }}</span><h3>{{ item.titulo }}</h3><p>{{ item.descripcion }}</p></article>{% endfor %}
+</div></section>{% endif %}
+{% if auditorias %}<section class="section search-result-group"><div class="section-heading"><div><p class="eyebrow">CONTROLES</p><h2>Auditorías y controles</h2></div><span class="result-count">{{ auditorias|length }} control{{ "es" if auditorias|length != 1 else "" }}</span></div><div class="card-grid">
+{% for auditoria in auditorias %}<article class="content-card"><span class="badge">AUDITORÍA</span><h3>{{ auditoria.normativa }}</h3><p>{{ auditoria.descripcion }}</p><details class="response-checklist" data-checklist="audit-{{ auditoria.id }}"><summary>Checklist de control y contención</summary><div class="checklist-items">{% for paso in auditoria.pasos_clave.split(";") %}<label class="checklist-step"><input type="checkbox" data-checklist-item><span>{{ paso.strip() }}</span></label>{% endfor %}</div><div class="progress checklist-progress" role="progressbar" aria-label="Progreso de auditoría" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress-bar" data-checklist-progress style="width:0%">0%</div></div><small data-checklist-status>0% completado · avance guardado en este navegador</small></details></article>{% endfor %}
+</div></section>{% endif %}
+{% if soluciones %}<section class="section search-result-group"><div class="section-heading"><div><p class="eyebrow">RESPUESTA COMUNITARIA</p><h2>Soluciones</h2></div><span class="result-count">{{ soluciones|length }} resultado{{ "s" if soluciones|length != 1 else "" }}</span></div><div class="card-grid">
+{% for solucion in soluciones %}<article class="content-card"><span class="case-id">CASE-{{ "%03d"|format(solucion.id_caso) }} / SOL-{{ "%03d"|format(solucion.id) }}</span><p>{{ solucion.consejo_o_solucion }}</p><small>Propuesta de <button class="user-profile-link username" type="button" data-user-profile="{{ solucion.usuario }}">{{ solucion.usuario }}</button></small><p><a href="/comunidad/casos/{{ solucion.id_caso }}">Abrir caso asociado ↗</a></p></article>{% endfor %}
+</div></section>{% endif %}
+{% if not casos and not items and not auditorias and not soluciones %}<section class="section"><div class="reddit-empty-state"><span class="empty-icon">⌕</span><h2>No encontramos resultados</h2><p>Prueba con otros términos o elimina algunos filtros.</p><a class="button secondary" href="/buscar?q={{ q|urlencode }}">Restablecer filtros</a></div></section>{% endif %}
+</div>
+{% endblock %}

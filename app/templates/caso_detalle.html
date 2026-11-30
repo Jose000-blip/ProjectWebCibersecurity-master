@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}{{ caso.titulo }} · Comunidad{% endblock %}
+{% macro render_hilo(sol, karma_usuarios, depth=0) %}
+<article class="reddit-comment{% if sol.es_verificada %} verified-comment{% endif %}" style="--thread-depth: {{ [depth, 6]|min }}">
+  <div class="reddit-comment-avatar">{{ sol.usuario[:1]|upper }}</div>
+  <div class="reddit-comment-body">
+    {% if sol.votos_negativos >= 3 %}<details class="quarantine-warning comment-quarantine"><summary>⚠ Comentario colapsado por {{ sol.votos_negativos }} votos negativos</summary><div class="quarantined-content">{% endif %}
+    <div class="reddit-comment-meta">
+      <button class="user-profile-link username" type="button" data-user-profile="{{ sol.usuario }}">{{ sol.usuario }}</button><span class="karma-badge" title="Rango calculado con el karma acumulado">{{ karma_usuarios.get(sol.usuario, {}).get("rango", "Novato") }}</span>{% for medalla in karma_usuarios.get(sol.usuario, {}).get("medallas", []) %}<span class="badge specialty-badge">✦ {{ medalla }}</span>{% endfor %}
+      <span>·</span><time>{{ sol.fecha_creacion.strftime("%d/%m/%Y") if sol.fecha_creacion else "" }}</time>
+      {% if sol.es_verificada %}<span class="verified-badge" title="Respuesta marcada como solución principal">✓ Solución verificada</span>{% endif %}
+    </div>
+    <p>{{ sol.consejo_o_solucion }}</p>
+    <div class="reddit-post-actions">
+      <div class="vote-control compact" data-vote-control data-vote-url="/comunidad/soluciones/{{ sol.id }}/votar">
+        <button class="vote-arrow" type="button" data-vote-direction="up" aria-label="Votar positivo">▲</button>
+        <span class="vote-score" data-vote-score>{{ sol.votos_positivos - sol.votos_negativos }}</span>
+        <button class="vote-arrow" type="button" data-vote-direction="down" aria-label="Votar negativo">▼</button>
+      </div>
+      <button class="reddit-action" type="button" data-reply-to="{{ sol.id }}">↳ Responder</button>
+      <button class="reddit-action" type="button" data-copy-recommendation title="Copiar texto de recomendación">▣ Copiar</button>
+      {% if sol.respuestas %}<button class="reddit-action thread-toggle" type="button" data-toggle-thread aria-expanded="true">⌄ Ocultar hilo ({{ sol.respuestas|length }})</button>{% endif %}
+      {% if not sol.es_verificada %}<button class="reddit-action verify-solution" type="button" data-verify-solution="/comunidad/soluciones/{{ sol.id }}/verificar">✓ Marcar verificada</button>{% endif %}
+      <button class="reddit-action reddit-mod-action" data-delete="/comunidad/soluciones/{{ sol.id }}">Desactivar</button>
+    </div>
+    <div class="comment-reactions-row">
+      <div class="technical-reactions" data-reaction-group="{{ sol.id }}" aria-label="Reacciones técnicas">
+        {% for reaction in ["Mitigación efectiva", "Herramienta útil", "Falso positivo", "Requiere evidencia"] %}
+        <button class="reaction-chip" type="button" data-reaction="{{ reaction }}" title="Reacción local: {{ reaction }}">{{ reaction }} <span data-reaction-count>0</span></button>
+        {% endfor %}
+      </div>
+    </div>
+    <details class="reddit-edit">
+      <summary>Editar respuesta</summary>
+      <form action="/comunidad/soluciones/{{ sol.id }}/editar" method="post" class="stack-form reddit-post-form">
+        <label>Nombre visible<input name="usuario" value="{{ sol.usuario }}" required minlength="2" maxlength="80"></label>
+        <label>Respuesta<textarea name="consejo_o_solucion" required minlength="5" maxlength="3000" rows="4">{{ sol.consejo_o_solucion }}</textarea></label>
+        <button class="button reddit-primary" type="submit">Guardar respuesta</button>
+      </form>
+    </details>
+    {% if sol.respuestas %}
+    <div class="nested-replies" data-thread-branch>
+      {% for respuesta in sol.respuestas %}{{ render_hilo(respuesta, karma_usuarios, depth + 1) }}{% endfor %}
+    </div>
+    {% endif %}
+    {% if sol.votos_negativos >= 3 %}</div></details>{% endif %}
+  </div>
+</article>
+{% endmacro %}
+{% block content %}
+<section class="reddit-page">
+  <div class="reddit-detail-wrap">
+    <a class="reddit-back" href="/comunidad">← Volver a la comunidad</a>
+    <article class="reddit-post reddit-detail-post{% if caso.votos_negativos >= 3 %} quarantined-post{% endif %}">
+      {% if caso.votos_negativos >= 3 %}<details class="quarantine-warning"><summary>⚠ Expediente bajo revisión comunitaria · {{ caso.votos_negativos }} votos negativos</summary><span>Evalúa el contexto antes de confiar en este reporte.</span></details>{% endif %}
+      <div class="post-vote-rail vote-control" data-vote-control data-vote-url="/comunidad/casos/{{ caso.id }}/votar">
+        <button class="vote-arrow" type="button" data-vote-direction="up" aria-label="Votar positivo" title="Voto positivo">▲</button>
+        <span class="vote-score" data-vote-score>{{ caso.votos_positivos - caso.votos_negativos }}</span>
+        <button class="vote-arrow" type="button" data-vote-direction="down" aria-label="Votar negativo" title="Voto negativo">▼</button>
+      </div>
+      <div class="reddit-post-content">
+        <div class="reddit-post-meta"><span class="reddit-avatar small">{{ caso.usuario[:1]|upper }}</span><strong>{{ caso.subcomunidad }}</strong><span>·</span><span>Publicado por <button class="user-profile-link username" type="button" data-user-profile="{{ caso.usuario }}">{{ caso.usuario }}</button></span><span class="karma-badge" title="Rango calculado con los votos netos del autor">{{ karma_usuarios.get(caso.usuario, {}).get("rango", "Novato") }}</span>{% for medalla in karma_usuarios.get(caso.usuario, {}).get("medallas", []) %}<span class="badge specialty-badge">✦ {{ medalla }}</span>{% endfor %}<span class="badge severity severity-{{ caso.severidad|lower }}" title="Nivel de riesgo declarado: {{ caso.severidad }}">{{ caso.severidad }}</span></div>
+        <div class="reddit-tags"><span class="flair flair-{{ caso.flair|lower|replace(' ', '-') }}">{{ caso.flair }}</span>{% for etiqueta in caso.etiquetas_ia.split(",") %}<a class="badge knowledge-tag" href="/informacion/?q={{ etiqueta.strip()|urlencode }}">{{ etiqueta.strip() }}</a>{% endfor %}<span class="reddit-case-id">CASE-{{ "%03d"|format(caso.id) }}</span></div>
+        <h1>{{ caso.titulo }}</h1><p class="reddit-detail-text">{{ caso.experiencia }}</p>
+        {% if caso.imagen_evidencia %}<figure class="evidence-frame reddit-evidence"><span class="evidence-warning">EVIDENCIA · TRATAR COMO NO CONFIABLE</span><button class="evidence-zoom" type="button" data-evidence-lightbox="{{ caso.imagen_evidencia }}" aria-label="Ampliar evidencia">⛶ Ampliar imagen</button><img data-evidence-lightbox="{{ caso.imagen_evidencia }}" src="{{ caso.imagen_evidencia }}" alt="Evidencia visual adjunta al caso"><figcaption>CASE-{{ "%03d"|format(caso.id) }} · {{ caso.fecha_creacion.strftime("%Y-%m-%d %H:%M UTC") if caso.fecha_creacion else "FECHA NO DISPONIBLE" }} · ARCHIVO VISUAL APORTADO POR LA COMUNIDAD</figcaption></figure>{% endif %}
+        <div class="reddit-post-actions">
+          <span class="reddit-action">▤ {{ respuestas_totales }} respuestas</span><span class="reddit-action">Estado: {{ caso.estado }}</span>
+        </div>
+        {% set verificada = soluciones|selectattr("es_verificada")|list %}
+        {% if caso.estado == "Inactivo" or caso.flair == "Resuelto" or verificada %}
+        <div class="case-bulletin-data" data-case-title="{{ caso.titulo }}" data-case-author="{{ caso.usuario }}" data-case-description="{{ caso.experiencia }}" data-case-url="{{ request.base_url }}comunidad/casos/{{ caso.id }}" data-verified-solution="{{ verificada[0].consejo_o_solucion if verificada else '' }}">
+          <button class="reddit-action" type="button" data-case-bulletin>▣ Ficha técnica · copiar / imprimir</button>
+          <button class="reddit-action" type="button" data-case-print>⎙ Imprimir ficha</button>
+        </div>
+        {% endif %}
+        {% if caso.estado == "Activo" %}
+        <details class="reddit-edit">
+          <summary>Editar publicación</summary>
+          <form action="/comunidad/casos/{{ caso.id }}/editar" method="post" enctype="multipart/form-data" class="stack-form reddit-post-form">
+            <label>Nombre visible<input name="usuario" value="{{ caso.usuario }}" required minlength="2" maxlength="80"></label>
+            <label>Título<input name="titulo" value="{{ caso.titulo }}" required minlength="4" maxlength="160"></label>
+            <label>Descripción<textarea name="experiencia" required minlength="10" maxlength="5000" rows="5">{{ caso.experiencia }}</textarea></label>
+            <label>Subcomunidad<select name="subcomunidad">{% for nombre in ["r/Phishing", "r/Ransomware", "r/FraudeBancario", "r/IngenieriaSocial", "r/General"] %}<option value="{{ nombre }}" {% if caso.subcomunidad == nombre %}selected{% endif %}>{{ nombre }}</option>{% endfor %}</select></label>
+            <label>Flair<select name="flair">{% for flair in ["Urgente", "Resuelto", "Caso Real", "Guía"] %}<option {% if caso.flair == flair %}selected{% endif %}>{{ flair }}</option>{% endfor %}</select></label>
+            <label>Severidad<select name="severidad"><option {% if caso.severidad == "Media" %}selected{% endif %}>Media</option><option {% if caso.severidad == "Baja" %}selected{% endif %}>Baja</option><option {% if caso.severidad == "Alta" %}selected{% endif %}>Alta</option></select></label>
+            <label>Reemplazar evidencia (opcional)<input type="file" name="imagen_evidencia" accept="image/jpeg,image/png,image/gif,image/webp"></label>
+            <button class="button reddit-primary" type="submit">Guardar cambios</button>
+          </form>
+        </details>
+        {% endif %}
+      </div>
+    </article>
+    <section class="reddit-comments" id="respuestas">
+      <h2>Respuestas de la comunidad</h2>
+      {% if caso.estado == "Activo" %}
+      <form action="/comunidad/soluciones" method="post" class="stack-form reddit-comment-form" id="reply-form">
+        <input type="hidden" name="id_caso" value="{{ caso.id }}">
+        <input type="hidden" name="parent_id" value="">
+        <div class="reply-context" hidden><p class="replying-to"></p><button class="reply-cancel" type="button" data-cancel-reply aria-label="Cancelar respuesta">× Cancelar cita</button></div>
+        <label>Nombre visible<input name="usuario" required minlength="2" maxlength="80" placeholder="Tu nombre en la comunidad"></label>
+        <label>Comparte una solución<textarea name="consejo_o_solucion" required minlength="5" maxlength="3000" rows="4" placeholder="Aporta una recomendación segura y concreta"></textarea></label>
+        <button class="button reddit-primary" type="submit">Publicar respuesta</button>
+      </form>
+      {% endif %}
+      {% for solucion in soluciones %}{{ render_hilo(solucion, karma_usuarios) }}{% else %}<p class="reddit-empty">Aún no hay respuestas. Comparte una recomendación que pueda ayudar.</p>{% endfor %}
+    </section>
+  </div>
+</section>
+{% endblock %}
